@@ -1,78 +1,59 @@
-let slideIndex = 0;
-const slides = document.querySelector('.carousel-slide');
-const images = document.querySelectorAll('.carousel-slide img');
-const totalSlides = images.length;
-const nextButton = document.querySelector('.next');
-const prevButton = document.querySelector('.prev');
-let autoSlideInterval;
+(function () {
+  "use strict";
 
-// Initialize carousel
-function initCarousel() {
-  updateSlide();
-  updateButtons();
-//   startAutoSlide();
-}
+  function setupCarousel(root) {
+    var viewport = root.querySelector(".carousel-viewport");
+    var track = root.querySelector(".carousel-track");
+    var slides = root.querySelectorAll(".carousel-slide");
+    var prev = root.querySelector(".carousel-prev");
+    var next = root.querySelector(".carousel-next");
+    var dotsWrap = root.querySelector(".carousel-dots");
+    var index = 0;
+    var dots = [];
 
-function startAutoSlide() {
-  autoSlideInterval = setInterval(() => {
-    if (slideIndex < totalSlides - 1) {
-      slideIndex++;
-      updateSlide();
-      updateButtons();
+    slides.forEach(function (_, i) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "carousel-dot";
+      dot.setAttribute("aria-label", "Go to example " + (i + 1));
+      dot.addEventListener("click", function () { go(i); });
+      dotsWrap.appendChild(dot);
+      dots.push(dot);
+    });
+
+    function go(i) {
+      index = Math.max(0, Math.min(slides.length - 1, i));
+      track.style.transform = "translateX(-" + index * 100 + "%)";
+      dots.forEach(function (d, j) {
+        d.classList.toggle("is-active", j === index);
+        d.setAttribute("aria-current", j === index ? "true" : "false");
+      });
+      fitHeight();
+      prev.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+    }
+
+    function fitHeight() {
+      viewport.style.height = slides[index].offsetHeight + "px";
+    }
+    window.addEventListener("resize", fitHeight);
+    if ("ResizeObserver" in window) {
+      var ro = new ResizeObserver(fitHeight);
+      slides.forEach(function (sl) { ro.observe(sl); });
     } else {
-      clearInterval(autoSlideInterval);
+      root.querySelectorAll("img").forEach(function (img) {
+        img.addEventListener("load", fitHeight);
+      });
     }
-  }, 5000);
-}
 
-function updateSlide() {
-  slides.style.transform = `translateX(-${slideIndex * 100}%)`;
-}
-
-function updateButtons() {
-  // Disable prev button on first slide
-  if (slideIndex === 0) {
-    prevButton.disabled = true;
-    prevButton.style.opacity = '0.5';
-    prevButton.style.cursor = 'default';
-  } else {
-    prevButton.disabled = false;
-    prevButton.style.opacity = '0.7';
-    prevButton.style.cursor = 'pointer';
+    prev.addEventListener("click", function () { go(index - 1); });
+    next.addEventListener("click", function () { go(index + 1); });
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") go(index - 1);
+      if (e.key === "ArrowRight") go(index + 1);
+    });
+    go(0);
   }
 
-  // Disable next button on last slide
-  if (slideIndex === totalSlides - 1) {
-    nextButton.disabled = true;
-    nextButton.style.opacity = '0.5';
-    nextButton.style.cursor = 'default';
-    clearInterval(autoSlideInterval);
-  } else {
-    nextButton.disabled = false;
-    nextButton.style.opacity = '0.7';
-    nextButton.style.cursor = 'pointer';
-    // Restart auto-slide if not already running
-    if (!autoSlideInterval) {
-      startAutoSlide();
-    }
-  }
-}
-
-nextButton.addEventListener('click', () => {
-  if (slideIndex < totalSlides - 1) {
-    slideIndex++;
-    updateSlide();
-    updateButtons();
-  }
-});
-
-prevButton.addEventListener('click', () => {
-  if (slideIndex > 0) {
-    slideIndex--;
-    updateSlide();
-    updateButtons();
-  }
-});
-
-// Initialize the carousel on page load
-document.addEventListener('DOMContentLoaded', initCarousel);
+  document.querySelectorAll(".carousel").forEach(setupCarousel);
+})();
